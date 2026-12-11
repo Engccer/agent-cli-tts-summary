@@ -1,5 +1,13 @@
 # 변경 기록
 
+## 1.30.0 (2026-12-12)
+
+- `/tts language <언어>`(Codex `$codex-tts`, pi `/tts`, Windows `/tts`)로 요약 언어를 바꾼다. ko·en·영어·English 같은 이름이나 `ja-JP` 같은 언어 코드를 받아 설정 파일의 `language_code`를 고친다. 전에는 요약 언어가 글로벌 지침 문장에 들어 있어 지침을 다시 만들고 음성 항목을 손으로 맞춰야 했다.
+- 설정 통지 훅이 매 턴 `언어 한국어(ko-KR)`처럼 요약 언어를 알리고, 글로벌 지침 블록은 "그 줄이 알리는 언어로" 쓰게 했다. `render_instruction_block.py --language`는 통지 줄이 없을 때의 기본 언어가 된다. 이미 설치한 글로벌 지침의 "한국어 요약" 문장도 이 블록대로 바꿔야 언어 전환이 먹는다.
+- 언어를 바꿀 때 Azure 음성(이름 앞 로캘)이나 say 음성이 새 언어와 다르면 바꿀 항목과 음성 목록 명령을 알린다. 음성은 자동으로 바꾸지 않는다.
+- 한국어가 아닌 언어로 설치해 쓰던 경우, 훅을 갱신하기 전에 `/tts language <언어>`로 `language_code`를 그 언어로 맞춘다. 전에는 이 값이 음성용이라 기본값 `ko-KR`로 남아 있을 수 있고, 그대로 두면 매 턴 한국어가 통지된다.
+- 설치본 갱신: `install_macos_commands.py --agent <claude|codex|agy> --update-stop-hook`, pi는 `install_pi_tts.py`.
+
 ## 1.29.0 (2026-12-05)
 
 - 동봉된 Gemini 낭독 스크립트에서 2.5·3.1 미리보기 모델의 API 버전을 `v1beta`로 지정해 Google Gen AI SDK 3.x에서도 선택할 수 있게 했다.

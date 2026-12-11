@@ -71,7 +71,7 @@ export default function (pi: ExtensionAPI) {
       const dir = await mkdtemp(join(parent, "turn-"));
       pending = { dir, file: join(dir, "tts-summary.txt"), retried: false, completed: false };
       return { systemPrompt: `${event.systemPrompt}\n\n${setting.message}\n` +
-        `최종 답변 전에 이번 요청의 한국어 음성 요약을 파일 작성 도구로 ${JSON.stringify(pending.file)}에 저장한다. ` +
+        `최종 답변 전에 이번 요청의 음성 요약을 위 줄이 알리는 언어로 파일 작성 도구로 ${JSON.stringify(pending.file)}에 저장한다. ` +
         "위 상세 정도의 문장 수를 따른다. 요약 자체가 사용자에게 보내는 답변이다. " +
         "질문에 답할 때는 정답과 핵심 근거를 직접 말한다. 작업을 수행했을 때는 실제 변경 결과와 남은 문제를 말한다. " +
         "모든 문장에 사용자가 알아야 할 사실이나 행동을 담는다. " +
@@ -96,7 +96,7 @@ export default function (pi: ExtensionAPI) {
       // custom_message를 추가하면 pi가 canContinue를 다시 계산한다.
       return { entries: [...event.entries, {
         type: "custom_message" as const, customType: "tts-summary-retry", display: false,
-        content: `음성 요약이 누락되었습니다. 이번 응답의 한국어 요약을 ${JSON.stringify(turn.file)}에 파일 작성 도구로 저장하세요. 본문 답변을 반복하지 마세요.`,
+        content: `음성 요약이 누락되었습니다. 이번 응답의 요약을 설정 통지 줄이 알리는 언어로 ${JSON.stringify(turn.file)}에 파일 작성 도구로 저장하세요. 본문 답변을 반복하지 마세요.`,
       }], continue: true };
     } catch (error) {
       report(ctx, `TTS 요약 확인 실패: ${String(error)}`, true);
@@ -125,7 +125,7 @@ export default function (pi: ExtensionAPI) {
   pi.on("session_shutdown", cleanup);
 
   for (const [name, script, description] of [
-    ["tts", "tts-config-set.sh", "음성 요약 설정: on/off, speed 1~10, verbosity 1~3"],
+    ["tts", "tts-config-set.sh", "음성 요약 설정: on/off, speed 1~10, verbosity 1~3, language 언어"],
     ["tts-replay", "tts-replay.sh", "직전 음성 요약 다시 듣기"],
     ["tts-pause", "tts-pause.sh", "pi의 현재 음성 낭독 중지"],
   ]) {

@@ -46,5 +46,6 @@ voice_elevenlabs=
 # Azure 음성 예: ko-KR-SunHiNeural, ko-KR-InJoonNeural (목록: azure_tts.py --list-voices)
 voice_azure=
 
-# Gemini 음성의 언어 코드 예: ko-KR, en-US. 요약 언어와 짝을 맞춘다.
+# 요약 언어 코드 예: ko-KR, en-US, ja-JP. 에이전트는 이 언어로 요약을 쓰고, Azure·Gemini 음성도 이 언어로 읽는다.
+# /tts language <언어>로도 바꾼다. 바꾸면 위 음성 항목도 그 언어 음성으로 맞춘다.
 language_code=ko-KR

@@ -34,6 +34,8 @@ class RenderInstructionBlockTest(unittest.TestCase):
                     self.assertIn("삭제", block)
                     self.assertIn("[tts-config]", block)
                     self.assertIn("직접 호출하지 않는다", block)
+                    self.assertIn("그 줄이 알리는 언어로", block)
+                    self.assertIn("켬, 한국어, 3~6문장", block)
                     self.assertIn("TTS_SUMMARY=off", block)
 
     def test_english_block_states_contracts(self):
@@ -41,7 +43,8 @@ class RenderInstructionBlockTest(unittest.TestCase):
             for platform in PLATFORMS:
                 with self.subTest(agent=agent, platform=platform):
                     block = render(agent, platform, "~/.codex", language="English")
-                    self.assertIn("summary in English", block)
+                    self.assertIn("summary in the language that line names", block)
+                    self.assertIn("assume on, English,", block)
                     self.assertIn("Write the summary file first", block)
                     self.assertIn("Create the file fresh every turn", block)
                     self.assertIn("Never invoke TTS yourself", block)

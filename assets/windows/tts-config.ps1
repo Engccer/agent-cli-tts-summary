@@ -157,6 +157,17 @@ function Get-AtempoFilter {
     return $chain + "atempo=" + $Tempo.ToString("0.0000", $culture)
 }
 
+# 요약 언어(language_code)를 통지·표시용 "이름(코드)"로 바꾼다. 이름을 모르는 코드는 코드만 낸다.
+function Get-TtsLanguageLabel {
+    param($Config)
+    $code = "$($Config.language_code)".Trim()
+    if (-not $code) { $code = "ko-KR" }
+    $names = @{ ko = "한국어"; en = "영어"; ja = "일본어"; zh = "중국어"; es = "스페인어"; fr = "프랑스어"; de = "독일어" }
+    $name = $names[$code.Split("-")[0].ToLowerInvariant()]
+    if ($name) { return "$name($code)" }
+    return $code
+}
+
 # provider 값 정규화. 인식되지 않으면 OS 내장 SAPI로 떨어뜨린다.
 function Get-TtsProvider {
     param($Config)

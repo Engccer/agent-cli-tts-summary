@@ -113,6 +113,60 @@ class TtsConfigSetTests(unittest.TestCase):
         self.assertNotEqual(self.run_setter("interim", "maybe").returncode, 0)
         self.assertEqual(self.value("interim"), "on")
 
+    def test_language_accepts_names_and_codes(self) -> None:
+        cases = {"en": "en-US", "영어": "en-US", "English": "en-US", "일본어": "ja-JP",
+                 "pt-br": "pt-BR", "ko": "ko-KR"}
+        for arg, code in cases.items():
+            with self.subTest(arg=arg):
+                completed = self.run_setter("language", arg)
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                self.assertEqual(self.value("language_code"), code)
+                self.assertIn(f"({code})" if code != "pt-BR" else "언어 pt-BR", completed.stdout)
+
+    def test_language_rejects_unknown_value(self) -> None:
+        for args in (("language", "xx"), ("language",), ("language", "en", "extra")):
+            with self.subTest(args=args):
+                self.assertNotEqual(self.run_setter(*args).returncode, 0)
+        self.assertEqual(self.value("language_code"), "ko-KR")
+
+    def test_language_warns_when_azure_voice_differs(self) -> None:
+        text = self.config.read_text(encoding="utf-8")
+        text = text.replace("provider=say", "provider=azure-api").replace(
+            "voice_azure=", "voice_azure=ko-KR-SoonBokNeural")
+        self.config.write_text(text, encoding="utf-8")
+        self.assertIn("voice_azure를 en-US 음성으로", self.run_setter("language", "en").stdout)
+        self.assertNotIn("voice_azure", self.run_setter("language", "ko").stdout)
+        self.config.write_text(text.replace("ko-KR-SoonBokNeural", "en-US-AvaMultilingualNeural"),
+                               encoding="utf-8")
+        self.assertNotIn("voice_azure", self.run_setter("language", "ja").stdout)
+
+    def test_language_warns_for_empty_azure_voice(self) -> None:
+        # 빈 voice_azure는 재생기 기본 음성 ko-KR-SunHiNeural이다.
+        text = self.config.read_text(encoding="utf-8").replace("provider=say", "provider=azure-api")
+        self.config.write_text(text, encoding="utf-8")
+        self.assertIn("음성 ko-KR-SunHiNeural의 언어가", self.run_setter("language", "en").stdout)
+
+    def test_language_matches_short_say_voice_names(self) -> None:
+        bin_dir = self.home / "bin"
+        bin_dir.mkdir()
+        fake = bin_dir / "say"
+        fake.write_text("#!/bin/sh\ncat <<'EOF'\n"
+                        "Minsu (Enhanced)    ko_KR    # 안녕하세요\n"
+                        "Eddy (English (US)) en_US    # Hello\n"
+                        "Eddy (Korean (South Korea)) ko_KR    # 안녕하세요\n"
+                        "EOF\n", encoding="utf-8")
+        fake.chmod(0o755)
+        text = self.config.read_text(encoding="utf-8")
+        cases = {"Minsu": True, "minsu (enhanced)": True, "Eddy": False}
+        for voice, warns in cases.items():
+            with self.subTest(voice=voice):
+                self.config.write_text(text.replace("voice_say=", f"voice_say={voice}"), encoding="utf-8")
+                env = dict(os.environ, HOME=str(self.home), AGENT_DIR_NAME=".claude",
+                           PATH=f"{bin_dir}:{os.environ['PATH']}")
+                out = subprocess.run(["bash", str(SETTER), "language", "en"], env=env,
+                                     capture_output=True, text=True).stdout
+                self.assertEqual("voice_say를" in out, warns, out)
+
     def test_appends_missing_key(self) -> None:
         self.config.write_text("# 주석만 있는 파일\nenabled=on\n", encoding="utf-8")
         self.run_setter("verbosity", "1")

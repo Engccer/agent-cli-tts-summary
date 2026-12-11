@@ -98,6 +98,11 @@ class WindowsContextTests(unittest.TestCase):
     def test_missing_config_defaults_to_level_two(self):
         self.assertIn("상세 정도 2단계", self.message())
 
+    def test_notice_names_summary_language(self):
+        self.assertIn("언어 한국어(ko-KR), 상세 정도", self.message())
+        self.assertIn("언어 영어(en-US), ", self.message("language_code=en-US\n"))
+        self.assertIn("언어 pt-BR, ", self.message("language_code=pt-BR\n"))
+
     def test_claude_preserves_plain_text(self):
         for config in ("enabled=on\nverbosity=1\n", "enabled=off\n"):
             self.assertTrue(self.run_hook(".claude", config).startswith("[tts-config]"))

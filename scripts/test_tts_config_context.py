@@ -125,16 +125,16 @@ class TtsConfigContextTests(unittest.TestCase):
         config = "enabled=on\nverbosity=2\n"
         detail = "2단계(3~6문장, 과정과 결정 포함)"
         output = self.run_hook(".claude", config, payload='{"session_id": "abc-123_X", "prompt": "안녕"}')
-        self.assertEqual(output, f"[tts-config] TTS 음성 요약 켬, 상세 정도 {detail}. "
+        self.assertEqual(output, f"[tts-config] TTS 음성 요약 켬, 언어 한국어(ko-KR), 상세 정도 {detail}. "
                                  f"요약은 이 세션 전용 파일 {self.agent_dir}/TTS-Summary/pending/abc-123_X.txt에 쓴다.")
         self.assertTrue(self.pending_exists)
 
         data = json.loads(self.run_hook(".codex", config, payload='{"session_id": "019a-codex"}'))
         self.assertEqual(data["hookSpecificOutput"]["additionalContext"],
-                         f"[tts-config] TTS 음성 요약 켬, 상세 정도 {detail}. "
+                         f"[tts-config] TTS 음성 요약 켬, 언어 한국어(ko-KR), 상세 정도 {detail}. "
                          f"요약은 이 세션 전용 파일 {self.agent_dir}/TTS-Summary/pending/019a-codex.txt에 쓴다.")
 
-        expected = (f"[tts-config] TTS 음성 요약 켬, 상세 정도 {detail}. 응답을 마치기 전에 이 세션 전용 파일 "
+        expected = (f"[tts-config] TTS 음성 요약 켬, 언어 한국어(ko-KR), 상세 정도 {detail}. 응답을 마치기 전에 이 세션 전용 파일 "
                     "{}/TTS-Summary/pending/conv-1.txt에 브리핑체 요약을 먼저 쓰고 본문 답변을 마지막으로 낸다.")
         message = self.agy_message(config, payload='{"invocationNum": 1, "conversationId": "conv-1"}')
         self.assertEqual(message, expected.format(self.agent_dir))
@@ -146,7 +146,7 @@ class TtsConfigContextTests(unittest.TestCase):
     def test_unknown_or_unsafe_session_id_keeps_shared_summary_file(self) -> None:
         """식별자가 없거나 경로에 쓸 수 없는 값이면 공용 파일을 쓰게 하고 폴더도 만들지 않는다."""
         config = "enabled=on\nverbosity=1\n"
-        legacy = "[tts-config] TTS 음성 요약 켬, 상세 정도 1단계(1~2문장, 결과만). tts-summary.txt를 쓴다."
+        legacy = "[tts-config] TTS 음성 요약 켬, 언어 한국어(ko-KR), 상세 정도 1단계(1~2문장, 결과만). tts-summary.txt를 쓴다."
         payloads = ["", "{}", "깨진 JSON", "[1, 2]", json.dumps({"session_id": "../evil"}),
                     json.dumps({"session_id": "a/b"}), json.dumps({"session_id": "a b"}),
                     json.dumps({"session_id": "a\n"}), json.dumps({"session_id": "x" * 129}),
@@ -161,6 +161,14 @@ class TtsConfigContextTests(unittest.TestCase):
         self.assertEqual(self.run_hook(".claude", config, payload=json.dumps({"session_id": "x" * 128})),
                          legacy.replace("tts-summary.txt를 쓴다.", "요약은 이 세션 전용 파일 "
                                         f"{self.agent_dir}/TTS-Summary/pending/{'x' * 128}.txt에 쓴다."))
+
+    def test_notice_names_summary_language(self) -> None:
+        cases = {"language_code=en-US\n": "언어 영어(en-US), ",
+                 "language_code=pt-BR\n": "언어 pt-BR, ",
+                 "": "언어 한국어(ko-KR), "}
+        for config, expected in cases.items():
+            with self.subTest(config=config):
+                self.assertIn(expected, self.run_hook(".claude", config))
 
     def test_disabled_or_muted_does_not_name_session_file(self) -> None:
         payload = '{"session_id": "abc"}'

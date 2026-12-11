@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""에이전트 TTS 요약 루프용 글로벌 지침 블록을 출력한다(기본 한국어, 그 외 언어는 영어 블록에 요약 언어를 지정)."""
+"""에이전트 TTS 요약 루프용 글로벌 지침 블록을 출력한다.
+
+요약 언어는 설정 통지 줄이 매 턴 알리고, --language는 그 줄이 없을 때의 기본 언어다
+(기본 한국어, 그 외 언어는 영어 블록에 기본 요약 언어를 지정)."""
 
 from __future__ import annotations
 
@@ -63,25 +66,25 @@ def render(agent: str, platform: str, home: str, language: str = "한국어") ->
     if is_korean(language):
         return f"""## TTS 요약 (ALWAYS)
 
-매 턴 `[tts-config]` 줄이 알리는 대로 한다. 켬이면 응답을 마치기 전에 그 줄이 알려 주는 세션 전용 요약 파일에 한국어 요약을 파일 편집 도구로 쓴다. 줄에 경로가 없으면 `{temp}`에 쓴다. 끔이면 쓰지 않는다. 줄이 없으면 켬, 3~6문장으로 본다.
+매 턴 `[tts-config]` 줄이 알리는 대로 한다. 켬이면 응답을 마치기 전에 그 줄이 알려 주는 세션 전용 요약 파일에 그 줄이 알리는 언어로 요약을 파일 편집 도구로 쓴다. 줄에 경로가 없으면 `{temp}`에 쓴다. 끔이면 쓰지 않는다. 줄이 없으면 켬, 한국어, 3~6문장으로 본다.
 - 요약 파일을 먼저 쓰고, 본문 답변을 턴의 마지막 출력으로 낸다. 본문 뒤에 도구 호출이 오면 본문이 화면에서 유실된다.
 - 파일은 턴마다 새로 만든다. Stop hook이 읽은 뒤 삭제하므로 턴 시작 시점에는 없다.
 - 분량은 `[tts-config]` 줄의 상세 정도를 따른다. 오류가 있었으면 반드시 넣는다.
 - 사용자가 바로 듣는 브리핑체로 쓴다. 간접화법과 자기 인용("...를 설명했습니다")은 쓰지 않는다.
 - 재생은 훅이 한다. TTS를 직접 호출하지 않는다. 긴 작업의 phase 전환 때만 `{briefing}`으로 1~2문장 보고한다.
-- 설정 정본은 `{cfg}`(사용 여부·속도·상세 정도·선택지와 중간 보고 여부·프로바이더·음성)이며 바꾸면 다음 턴부터 적용된다.{slash}
+- 설정 정본은 `{cfg}`(사용 여부·요약 언어·속도·상세 정도·선택지와 중간 보고 여부·프로바이더·음성)이며 바꾸면 다음 턴부터 적용된다.{slash}
 - 병렬 작업 세션(런처가 `TTS_SUMMARY=off`로 띄운 세션)은 `[tts-config]` 줄이 끔을 알리며 요약을 쓰지 않는 것이 규칙이다. 그 세션에서 사용자에게 꼭 닿아야 하는 보고는 코디네이터 세션에 보낸다.
 """
 
     return f"""## TTS summary (ALWAYS)
 
-Follow the `[tts-config]` line each turn. When it says on, write a summary in {language} to the session summary file that line names, with a file editing tool, before finishing the response. If the line names no path, write to `{temp}`. When it says off, do not write it. If the line is absent, assume on and 3-6 sentences.
+Follow the `[tts-config]` line each turn. When it says on, write a summary in the language that line names to the session summary file that line names, with a file editing tool, before finishing the response. If the line names no path, write to `{temp}`. When it says off, do not write it. If the line is absent, assume on, {language}, and 3-6 sentences.
 - Write the summary file first, then emit the main answer as the turn's final output. A tool call after the answer pushes the answer off the screen.
 - Create the file fresh every turn. The Stop hook deletes it after reading, so it does not exist when a turn starts.
 - Match the length to the verbosity in the `[tts-config]` line. Always include errors.
 - Write it as a briefing the user hears directly. No reported speech or self-quotation ("I explained ...").
 - The hook plays the audio. Never invoke TTS yourself. Only at phase boundaries of long tasks, report 1-2 sentences with `{briefing_en}`.
-- Settings live in `{cfg}` (on/off, speed, verbosity, interim announcements, provider, voice) and apply from the next turn.{slash_en}
+- Settings live in `{cfg}` (on/off, summary language, speed, verbosity, interim announcements, provider, voice) and apply from the next turn.{slash_en}
 - In a parallel worker session (launched with `TTS_SUMMARY=off`) the `[tts-config]` line says off and not writing the summary is the rule. Send anything the user must hear to the coordinator session instead.
 """
 
@@ -94,7 +97,7 @@ def main() -> int:
     parser.add_argument(
         "--language",
         default="한국어",
-        help='TTS 요약 언어. 기본값 한국어. 한국어(ko/korean/한국어)면 한국어 블록을, '
+        help='설정 통지 줄이 없을 때의 TTS 요약 언어. 기본값 한국어. 한국어(ko/korean/한국어)면 한국어 블록을, '
              '그 외 값(예: "English", "日本語")이면 영어 블록에 해당 언어를 지정해 출력한다.',
     )
     args = parser.parse_args()

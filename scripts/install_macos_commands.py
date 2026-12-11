@@ -14,7 +14,7 @@ LAYOUTS = {
 }
 COMMON_FILES = (
     "tts-config.sh", "tts-read.sh", "tts-read.py", "tts-pause.sh",
-    "tts_playback.py", "tts_transcripts.py", "tts-replay.sh",
+    "tts_playback.py", "tts_transcripts.py", "tts-replay.sh", "tts-config-set.sh",
 )
 
 
@@ -35,8 +35,6 @@ def install(home: Path, agent: str, *, update_stop_hook: bool = False) -> list[P
     if not (agent_dir / "TTS-Summary/tts-config.txt").is_file():
         raise ValueError(f"{agent} TTS 설정 파일이 없습니다. 기본 TTS 설정을 먼저 준비하세요.")
     names = list(COMMON_FILES)
-    if agent in ("codex", "agy"):
-        names.append("tts-config-set.sh")
     if update_stop_hook:
         # 설정 통지 훅과 Stop 훅은 세션 전용 요약 파일 경로를 같은 규칙으로 정하므로 함께 갱신한다.
         names.extend(("stop-tts.sh", "tts-config-context.sh", "ask-question-tts.sh", "play-tts-briefing.sh",
@@ -51,7 +49,9 @@ def install(home: Path, agent: str, *, update_stop_hook: bool = False) -> list[P
                 data = data.replace(f"${{AGENT_DIR_NAME:-{default}}}".encode(), f"${{AGENT_DIR_NAME:-{dirname}}}".encode())
         files[agent_dir / hook_dir / name] = data
     skill_names = ("tts-read", "tts-pause", "tts-replay")
-    if agent == "codex":
+    if agent == "claude":
+        skill_names = ("tts", *skill_names)
+    elif agent == "codex":
         skill_names = ("codex-tts", "codex-tts-replay", "codex-tts-read", "codex-tts-pause")
     for name in skill_names:
         if agent == "claude":

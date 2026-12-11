@@ -1,6 +1,6 @@
 ﻿#
-# UserPromptSubmit / PreInvocation hook - TTS 설정의 사용 여부와 상세 정도를 에이전트에게 한 줄로 알린다.
-# 재생은 Stop hook이 담당하고, 이 훅은 "요약을 쓸지, 얼마나 자세히 쓸지"만 전달한다.
+# UserPromptSubmit / PreInvocation hook - TTS 설정의 사용 여부·요약 언어·상세 정도를 에이전트에게 한 줄로 알린다.
+# 재생은 Stop hook이 담당하고, 이 훅은 "요약을 쓸지, 어떤 언어로 얼마나 자세히 쓸지"만 전달한다.
 # 설정을 바꾸면 다음 턴부터 바로 반영된다.
 #
 # 이식 방법: $AgentDirName 한 줄만 대상 에이전트 폴더명으로 바꾼다(.claude / .codex / .gemini).
@@ -49,6 +49,7 @@ try {
         "3"     { $detail = "3단계(7문장 이상, 근거·트레이드오프·후속 과제 포함)" }
         default { $detail = "2단계(3~6문장, 과정과 결정 포함)" }
     }
+    $detail = "언어 $(Get-TtsLanguageLabel $config), 상세 정도 $detail"
     # 세션 식별자를 받으면 세션 전용 요약 파일 경로를 알려 준다. 같은 CLI를 여러 터미널에서
     # 동시에 돌려도 요약이 서로 덮어써지지 않는다. Stop hook이 같은 규칙으로 그 파일을 읽는다.
     $hookInput = ""
@@ -58,14 +59,14 @@ try {
         # 에이전트의 파일 쓰기 도구가 폴더 부재로 실패하지 않게 미리 만들어 둔다.
         New-Item -ItemType Directory -Path (Split-Path -Parent $sessionFile) -Force | Out-Null
         if ($AgentDirName -eq ".gemini") {
-            Write-TtsContext "[tts-config] TTS 음성 요약 켬, 상세 정도 $detail. 응답을 마치기 전에 이 세션 전용 파일 $($sessionFile)에 브리핑체 요약을 먼저 쓰고 본문 답변을 마지막으로 낸다."
+            Write-TtsContext "[tts-config] TTS 음성 요약 켬, $detail. 응답을 마치기 전에 이 세션 전용 파일 $($sessionFile)에 브리핑체 요약을 먼저 쓰고 본문 답변을 마지막으로 낸다."
         } else {
-            Write-TtsContext "[tts-config] TTS 음성 요약 켬, 상세 정도 $detail. 요약은 이 세션 전용 파일 $($sessionFile)에 쓴다."
+            Write-TtsContext "[tts-config] TTS 음성 요약 켬, $detail. 요약은 이 세션 전용 파일 $($sessionFile)에 쓴다."
         }
     } elseif ($AgentDirName -eq ".gemini") {
-        Write-TtsContext "[tts-config] TTS 음성 요약 켬, 상세 정도 $detail. 응답을 마치기 전에 $AgentDir\tts-summary.txt에 브리핑체 요약을 먼저 쓰고 본문 답변을 마지막으로 낸다."
+        Write-TtsContext "[tts-config] TTS 음성 요약 켬, $detail. 응답을 마치기 전에 $AgentDir\tts-summary.txt에 브리핑체 요약을 먼저 쓰고 본문 답변을 마지막으로 낸다."
     } else {
-        Write-TtsContext "[tts-config] TTS 음성 요약 켬, 상세 정도 $detail. tts-summary.txt를 쓴다."
+        Write-TtsContext "[tts-config] TTS 음성 요약 켬, $detail. tts-summary.txt를 쓴다."
     }
 } catch {}
 

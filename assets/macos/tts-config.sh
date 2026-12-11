@@ -175,6 +175,24 @@ tts_interim_enabled() {
   esac
 }
 
+# 요약 언어(language_code)를 통지·표시용 "이름(코드)"로 바꾼다. 이름을 모르는 코드는 코드만 낸다.
+tts_language_label() {
+  local code name
+  code="$(printf '%s' "$TTS_LANGUAGE_CODE" | tr -d '[:space:]')"
+  [ -n "$code" ] || code="ko-KR"
+  case "$(printf '%s' "${code%%-*}" | tr '[:upper:]' '[:lower:]')" in
+    ko) name="한국어" ;;
+    en) name="영어" ;;
+    ja) name="일본어" ;;
+    zh) name="중국어" ;;
+    es) name="스페인어" ;;
+    fr) name="프랑스어" ;;
+    de) name="독일어" ;;
+    *)  name="" ;;
+  esac
+  if [ -n "$name" ]; then printf '%s(%s)' "$name" "$code"; else printf '%s' "$code"; fi
+}
+
 # provider 값 정규화. 인식되지 않으면 내장 say로 떨어뜨린다.
 tts_provider() {
   case "$(printf '%s' "$TTS_PROVIDER" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in

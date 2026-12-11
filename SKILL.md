@@ -2,14 +2,14 @@
 name: agent-cli-tts-summary
 description: "Claude Code, Codex CLI, Antigravity CLI, pi 같은 로컬 코딩 에이전트 CLI에 TTS 턴 요약 기능(요약 언어 선택 가능, 기본 한국어)을 설치, 점검, 이식, 복구할 때 사용한다. 새 컴퓨터 셋업, 훅 기반 TTS 요약 루프 마이그레이션, 각 에이전트 폴더 안에서 루프가 완결되는지 검증, 음성 재생 실패 디버깅, 음성 요약 켜고 끄기·속도·상세 정도·프로바이더·음성을 한 설정 파일(tts-config.txt)로 관리, OS 내장 음성 대신 고품질 Gemini API·ElevenLabs API·Azure AI Speech 음성으로 전환, 요약 누락 방지 가드나 질문 선택지 음성 안내 같은 보조 훅 추가, 훅/스크립트/글로벌 지침 관계 정리에 적합하다."
 metadata:
-  version: "1.29.0"
+  version: "1.30.0"
 ---
 
 # Agent CLI TTS Summary
 
 ## 개요
 
-이 스킬은 코딩 에이전트 CLI의 응답 요약을 음성으로 듣기 위한 훅 기반 TTS 루프를 재사용 가능한 형태로 정리한다. 에이전트가 턴 종료 시 요약 파일에 요약을 쓰고, Stop hook이 그 파일을 읽어 음성을 생성·재생한 뒤 TXT와 WAV 보관본을 각 에이전트 홈 폴더 아래에 정리한다. 요약 파일은 세션마다 따로 두고 재생은 대기열로 차례를 세우므로, 여러 세션·여러 CLI를 동시에 돌려도 요약이 사라지거나 겹치지 않는다(`references/architecture.md` "동시 세션"). 요약 언어는 설치 시 선택할 수 있고 기본값은 한국어다.
+이 스킬은 코딩 에이전트 CLI의 응답 요약을 음성으로 듣기 위한 훅 기반 TTS 루프를 재사용 가능한 형태로 정리한다. 에이전트가 턴 종료 시 요약 파일에 요약을 쓰고, Stop hook이 그 파일을 읽어 음성을 생성·재생한 뒤 TXT와 WAV 보관본을 각 에이전트 홈 폴더 아래에 정리한다. 요약 파일은 세션마다 따로 두고 재생은 대기열로 차례를 세우므로, 여러 세션·여러 CLI를 동시에 돌려도 요약이 사라지거나 겹치지 않는다(`references/architecture.md` "동시 세션"). 요약 언어는 설정 파일의 `language_code`로 고르고(`/tts language <언어>`로도 바꾼다) 기본값은 한국어다.
 
 사용 여부·속도·상세 정도·선택지와 중간 보고 여부·프로바이더·음성은 에이전트 홈의 `TTS-Summary/tts-config.txt` 한 파일이 정본이며, 훅과 재생 스크립트가 모두 이 파일을 읽는다. 글로벌 지침 블록은 최소한의 계약만 담고, 요약을 쓸지와 분량은 매 턴 설정 통지 훅이 알린다.
 
@@ -40,7 +40,7 @@ metadata:
 
 2. 설정 파일을 설치하고 요약 언어와 재생 provider를 사용자와 확인한다.
    - **설정 파일**: `assets/windows/tts-config.txt`(또는 `assets/macos/tts-config.txt`)를 대상 에이전트 홈의 `TTS-Summary/tts-config.txt`로 복사한다. **이미 있으면 덮어쓰지 않는다.** 이 파일이 `enabled`(on/off), `speed`(1~10), `verbosity`(1~3), `interim`(on/off: 질문 선택지 안내·중간 phase 보고 여부), `provider`, 프로바이더별 음성, `language_code`의 유일한 정본이다. 훅이 매 턴 이 파일을 새로 읽으므로 세션을 다시 띄울 필요가 없다. Stop hook이 읽는 값(`enabled`·`speed`·`provider`·음성)은 그 턴의 재생부터, 설정 통지 훅이 읽는 `verbosity`는 다음 턴의 통지부터 적용된다.
-   - **요약 언어**: 기본값은 한국어다. 사용자가 다른 언어를 원하는지 한 번 확인하고, 특별한 선택이 없으면 한국어로 진행한다. 선택한 언어는 5단계의 지침 블록(`--language`)과 설정 파일의 음성·언어 항목(`voice_sapi`/`voice_say`, `language_code`, `voice_elevenlabs`, `voice_azure`)에 함께 반영한다. 질문 선택지 안내는 문장 틀을 한국어로 조립한다.
+   - **요약 언어**: 기본값은 한국어다. 사용자가 다른 언어를 원하는지 한 번 확인하고, 특별한 선택이 없으면 한국어로 진행한다. 선택한 언어는 설정 파일의 `language_code`(요약 언어의 정본, 설정 통지 훅이 매 턴 알린다)와 음성 항목(`voice_sapi`/`voice_say`, `voice_elevenlabs`, `voice_azure`), 5단계 지침 블록의 기본 언어(`--language`)에 함께 반영한다. 질문 선택지 안내는 문장 틀을 한국어로 조립한다.
    - **재생 provider**: 기본값은 OS 내장 음성(Windows SAPI, macOS `say`)이며 무료·오프라인이다. 사용자가 고품질 음성을 원하면 Gemini API·ElevenLabs API(유료 API 키 필요)나 Azure AI Speech(무료 등급 있음)를 선택할 수 있다(세 CLI 공통). 선택 결과는 설정 파일의 `provider`에 적는다: Windows `windows-sapi`(기본)/`gemini-api`/`elevenlabs-api`/`azure-api`, macOS `say`(기본)/`gemini-api`/`elevenlabs-api`/`azure-api`. 값이 인식되지 않으면 OS 내장 음성을 쓴다.
    - **선택지·중간 보고(interim)**: `on`이면 질문 선택지 안내와 중간 phase 보고도 읽고, `off`면 응답 완료 요약만 읽는다. 상세 정도와 무관한 독립 스위치이며, 두 소비자(`ask-question-tts`, `play-tts-briefing`)가 이 값을 결정론적으로 확인한다. 기본값은 macOS `on`, Windows `off`다. Windows에서 질문 선택지 안내를 쓰려면 `on`으로 바꾼다.
    - **상세 정도(verbosity)**: 요약 분량을 1~3단계로 정한다(1은 1~2문장, 2는 3~6문장, 3은 7문장 이상). 이 값이 실제로 반영되려면 아래 "선택 훅"의 설정 통지 훅(Claude·Codex는 `UserPromptSubmit`, Antigravity는 `PreInvocation`)이 필요하다.
@@ -58,7 +58,7 @@ metadata:
    - macOS Codex에는 기본 루프를 설치한 뒤 `python3 scripts/install_codex_commands.py`로 설정·재생 명령도 설치한다. 기존 설정과 훅 등록은 보존하고, 바뀌는 명령 파일은 백업한다. `/skills`에서 `codex-tts`·`codex-tts-replay`를 선택하거나 `$codex-tts off`·`$codex-tts-replay`로 호출한다. `/tts`라는 직접 슬래시 별칭과 Claude의 `!` 셸 전처리는 제공하지 않는다. 상세: `references/codex-commands.md`.
 
 5. 글로벌 지침을 갱신한다.
-   - `scripts/render_instruction_block.py`로 에이전트·플랫폼·요약 언어에 맞는 TTS 지침 블록을 생성한다(`--language`, 기본 한국어). 블록은 요약 파일 경로, 작성 순서, 일회용 파일, 문체, 통지가 없을 때의 기본값(켬·3~6문장), 병렬 작업 세션 규칙, 중간 보고 명령, 설정 파일 위치를 담는다. 분량과 사용 여부는 설정 통지 훅이 매 턴 알리므로 지침에 다시 적지 않는다.
+   - `scripts/render_instruction_block.py`로 에이전트·플랫폼·요약 언어에 맞는 TTS 지침 블록을 생성한다(`--language`, 기본 한국어). 블록은 요약 파일 경로, 작성 순서, 일회용 파일, 문체, 통지가 없을 때의 기본값(켬·3~6문장), 병렬 작업 세션 규칙, 중간 보고 명령, 설정 파일 위치를 담는다. 분량·사용 여부·요약 언어는 설정 통지 훅이 매 턴 알리므로 지침에 다시 적지 않는다.
    - 생성한 블록을 `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` 상단 가까이에 넣는다.
    - 지침의 임시 요약 파일 경로와 보관 폴더 경로가 실제 훅 스크립트의 경로와 일치해야 한다.
 
@@ -87,7 +87,7 @@ macOS Claude·Codex·agy의 전문 낭독 명령은 현재 세션의 마지막 �
 - **설정 통지 (UserPromptSubmit / PreInvocation hook)**: 매 턴 설정 파일을 읽어 사용 여부와 상세 정도를 `[tts-config]`로 시작하는 한 줄로 에이전트에 알린다. Stop hook 시점에는 요약이 이미 쓰인 뒤라 `verbosity`를 반영할 수 없으므로 이 훅이 담당한다. `assets/windows/tts-config-context.ps1`, `assets/macos/tts-config-context.sh`. 통지 한 줄이 상세 정도별 문장 수(1~2 / 3~6 / 7 이상)까지 담으므로 지침 블록에는 분량 표가 없다. Claude는 일반 텍스트, Codex는 `hookSpecificOutput.additionalContext` JSON(`UserPromptSubmit`), Antigravity는 매 모델 호출 직전에 최신 설정을 `injectSteps[0].ephemeralMessage` JSON(`PreInvocation`)으로 전달한다. Windows 등록과 전달 확인은 `references/windows.md` "훅 등록".
 - **질문 선택지 음성 안내 (PreToolUse hook)**: 선택 질문 도구 호출 직전, 질문 본문과 선택지 라벨을 한국어로 조립해 음성으로 읽어 준다(선택지 설명은 스크린리더 TUI 탐색과 중복되므로 생략). 도구 호출을 절대 차단하지 않고 백그라운드로 재생한다(Antigravity는 stdout에 `{"decision":"allow"}`를 반환). 설정의 `interim=off`면 발화하지 않는다. 스크립트는 `assets/macos/ask-question-tts.sh`와 `assets/windows/ask-question-tts.ps1` 하나씩으로 세 CLI 공용이며, 등록 matcher만 에이전트별 실제 도구명(Claude `AskUserQuestion`, Codex `request_user_input`, Antigravity `ask_question`)을 쓴다. Windows 판은 같은 폴더의 `play-tts-briefing.ps1`을 숨김 분리 프로세스로 띄워 발화한다.
 - **요약 음성 미리 합성 (macOS PostToolUse hook, API provider)**: 세 CLI 공용. 요약 파일이 써지는 순간 `assets/macos/tts-presynth.sh`가 백그라운드로 합성해 두고, Stop hook이 같은 글의 음성을 꺼내 바로 재생한다. 본문 출력 시간 동안 합성이 끝나므로 API 왕복·합성 대기가 응답 완료 뒤에서 사라진다. 상세는 `references/macos.md` "요약 음성 미리 합성".
-- **`/tts`·`/tts-replay` 슬래시 명령 (Claude Code, 4단계에서 기본 설치)**: 사용자가 직접 친다. `/tts`(현재 설정), `/tts on|off`, `/tts speed <1~10>`(소수점 허용), `/tts verbosity <1~3>`, `/tts interim on|off`로 설정을 바꾸고, `/tts-replay`는 새로 합성하지 않고 직전 요약 음성을 다시 튼다(macOS는 그 세션이 마지막으로 만든 음성, 비용 없음, 그 턴에는 요약을 쓰지 않는다). 상세 계약은 `references/architecture.md` "슬래시 명령 (Claude Code)".
+- **`/tts`·`/tts-replay` 슬래시 명령 (Claude Code, 4단계에서 기본 설치)**: 사용자가 직접 친다. `/tts`(현재 설정), `/tts on|off`, `/tts speed <1~10>`(소수점 허용), `/tts verbosity <1~3>`, `/tts interim on|off`, `/tts language <언어>`(ko·en·영어·ja-JP 같은 이름이나 언어 코드)로 설정을 바꾸고, `/tts-replay`는 새로 합성하지 않고 직전 요약 음성을 다시 튼다(macOS는 그 세션이 마지막으로 만든 음성, 비용 없음, 그 턴에는 요약을 쓰지 않는다). 상세 계약은 `references/architecture.md` "슬래시 명령 (Claude Code)".
 
 ## 훅 제한 시간과 낭독 중지
 

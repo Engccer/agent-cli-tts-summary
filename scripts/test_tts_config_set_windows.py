@@ -109,6 +109,26 @@ class WindowsTtsConfigSetTests(unittest.TestCase):
         self.assertNotEqual(self.run_setter("interim", "maybe").returncode, 0)
         self.assertEqual(self.value("interim"), "off")
 
+    def test_language_accepts_names_and_codes(self) -> None:
+        for arg, code in {"en": "en-US", "영어": "en-US", "pt-br": "pt-BR", "ko": "ko-KR"}.items():
+            with self.subTest(arg=arg):
+                completed = self.run_setter("language", arg)
+                self.assertEqual(completed.returncode, 0, completed.stdout)
+                self.assertEqual(self.value("language_code"), code)
+        self.assertIn("언어 한국어(ko-KR)", self.run_setter().stdout)
+        self.assertNotEqual(self.run_setter("language", "xx").returncode, 0)
+        self.assertEqual(self.value("language_code"), "ko-KR")
+
+    def test_language_warns_when_azure_voice_differs(self) -> None:
+        text = self.config.read_text(encoding="utf-8-sig").replace(
+            "provider=windows-sapi", "provider=azure-api").replace(
+            "voice_azure=", "voice_azure=ko-KR-SoonBokNeural")
+        self.config.write_text(text, encoding="utf-8")
+        output = self.run_setter("language", "en").stdout
+        self.assertIn("음성 ko-KR-SoonBokNeural의 언어가", output)
+        self.assertIn("voice_azure를 en-US 음성으로", output)
+        self.assertNotIn("voice_azure", self.run_setter("language", "ko").stdout)
+
     def test_appends_missing_key(self) -> None:
         self.config.write_text("# 주석만 있는 파일\nenabled=on\n", encoding="utf-8")
         self.run_setter("verbosity", "1")

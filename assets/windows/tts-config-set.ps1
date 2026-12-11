@@ -3,7 +3,7 @@
 #
 # TTS 설정 파일(<에이전트 홈>\TTS-Summary\tts-config.txt)을 터미널에서 바꾸는 설정기.
 # 슬래시 명령(/tts)이 이 스크립트를 부른다. 훅이 매 턴 설정 파일을 새로 읽으므로
-# 여기서 바꾼 값은 같은 턴의 재생부터(verbosity는 다음 턴의 설정 통지부터) 적용되고 세션 재시작이 필요 없다.
+# 여기서 바꾼 값은 같은 턴의 재생부터(verbosity·language는 다음 턴의 설정 통지부터) 적용되고 세션 재시작이 필요 없다.
 #
 # 사용법:
 #   tts-config-set.ps1                  현재 설정 표시
@@ -11,6 +11,7 @@
 #   tts-config-set.ps1 speed 8          말하기 속도 1~10(소수점 허용)
 #   tts-config-set.ps1 verbosity 2      요약 상세 정도 1~3
 #   tts-config-set.ps1 interim on|off   질문 선택지 안내·중간 phase 보고 여부
+#   tts-config-set.ps1 language en      요약 언어(ko, en, 영어, ja-JP 같은 이름이나 언어 코드)
 #
 # 주석과 나머지 줄은 그대로 두고 해당 "키=값" 줄만 바꾼다. 키가 없으면 끝에 덧붙인다.
 # 원본 파일의 BOM 유무와 줄 끝(CRLF/LF)은 그대로 유지한다(파서는 둘 다 읽는다).
@@ -35,7 +36,7 @@ try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 $tokens = @()
 foreach ($a in $Args_) { foreach ($t in ("$a" -split '\s+')) { if ($t) { $tokens += $t } } }
 
-$Usage = "사용법: /tts [on|off] | /tts speed <1~10> | /tts verbosity <1~3> | /tts interim <on|off>. 인자 없이 실행하면 현재 설정을 보여준다."
+$Usage = "사용법: /tts [on|off] | /tts speed <1~10> | /tts verbosity <1~3> | /tts interim <on|off> | /tts language <언어>(ko·en·ja·zh·es·fr·de, 한국어·영어 같은 이름, ja-JP 같은 언어 코드). 인자 없이 실행하면 현재 설정을 보여준다."
 
 function Fail {
     param([string]$Message)
@@ -74,6 +75,34 @@ function Set-TtsKey {
     [System.IO.File]::WriteAllText($ConfigFile, $text, (New-Object System.Text.UTF8Encoding($hadBom)))
 }
 
+# 언어 이름·짧은 코드를 language_code 값으로 바꾼다. 알 수 없는 값이면 빈 문자열.
+function ConvertTo-TtsLanguageCode {
+    param([string]$Value)
+    $v = $Value.ToLowerInvariant()
+    $aliases = @{
+        "ko-KR" = @("ko", "kor", "korean", "한국어"); "en-US" = @("en", "eng", "english", "영어")
+        "ja-JP" = @("ja", "jpn", "japanese", "일본어"); "zh-CN" = @("zh", "chinese", "중국어")
+        "es-ES" = @("es", "spanish", "스페인어"); "fr-FR" = @("fr", "french", "프랑스어")
+        "de-DE" = @("de", "german", "독일어")
+    }
+    foreach ($code in $aliases.Keys) { if ($v -in $aliases[$code]) { return $code } }
+    if ($v -match '^([a-z]{2,3})-([a-z]{2})$') { return "$($Matches[1])-$($Matches[2].ToUpperInvariant())" }
+    return ""
+}
+
+# 지금 provider가 Azure이고 음성 로캘이 새 요약 언어와 다르면 바꿀 곳을 알린다. 다국어 음성은 언어를 가리지 않는다.
+function Write-TtsVoiceLanguageWarning {
+    param([string]$Code)
+    $config = Get-TtsConfig $AgentDir
+    if ((Get-TtsProvider $config) -ne "azure-api") { return }
+    # 비어 있으면 재생기 기본 음성(play-tts-azure-api.ps1)으로 본다.
+    $voice = "$($config.voice_azure)".Trim()
+    if (-not $voice) { $voice = "ko-KR-SunHiNeural" }
+    if ($voice -match "Multilingual") { return }
+    if ($voice.Split("-")[0].ToLowerInvariant() -eq $Code.Split("-")[0].ToLowerInvariant()) { return }
+    Write-Output "음성 $($voice)의 언어가 요약 언어와 다릅니다. 설정 파일 $($ConfigFile)의 voice_azure를 $Code 음성으로 바꾸세요(목록: azure_tts.py --list-voices --language-code $Code)."
+}
+
 function Show-TtsConfig {
     $config = Get-TtsConfig $AgentDir
     $state = if (Test-TtsEnabled $config) { "켬" } else { "끔" }
@@ -86,7 +115,7 @@ function Show-TtsConfig {
         "azure-api"      { $config.voice_azure }
         default          { $config.voice_sapi }
     }
-    $line = "TTS 음성 요약 $state, 속도 $($config.speed)(SAPI Rate $rate), 상세 $($config.verbosity)단계, 선택지·중간 보고 $interim, 프로바이더 $provider"
+    $line = "TTS 음성 요약 $state, 언어 $(Get-TtsLanguageLabel $config), 속도 $($config.speed)(SAPI Rate $rate), 상세 $($config.verbosity)단계, 선택지·중간 보고 $interim, 프로바이더 $provider"
     if ("$voice".Trim()) { $line += ", 음성 $($voice.Trim())" }
     Write-Output $line
 }
@@ -115,6 +144,15 @@ switch ($tokens[0].ToLowerInvariant()) {
         $value = $tokens[1].ToLowerInvariant()
         if ($value -notin @("on", "off")) { Fail "interim 값은 on 또는 off여야 합니다: $($tokens[1])" }
         Set-TtsKey "interim" $value
+    }
+    "language" {
+        if ($tokens.Count -ne 2) { Fail $Usage }
+        $code = ConvertTo-TtsLanguageCode $tokens[1]
+        if (-not $code) { Fail "알 수 없는 언어입니다: $($tokens[1]). ko·en 같은 짧은 코드, 한국어·영어 같은 이름, ja-JP 같은 언어 코드로 주세요." }
+        Set-TtsKey "language_code" $code
+        Show-TtsConfig
+        Write-TtsVoiceLanguageWarning $code
+        exit 0
     }
     { $_ -in @("-h", "--help", "help") } { Write-Output $Usage; exit 0 }
     default { Fail $Usage }

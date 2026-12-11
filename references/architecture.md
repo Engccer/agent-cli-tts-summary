@@ -91,7 +91,7 @@ Antigravity(`agy` 1.4.12+)의 이벤트 계약은 다음과 같다.
 
 ## 요약 언어
 
-요약 언어는 글로벌 지침 블록이 정한다(`scripts/render_instruction_block.py --language`, 기본 한국어). 훅 스크립트는 요약 언어를 강제하지 않으며(질문 선택지 안내의 문장 틀만 한국어로 조립한다), 요약 누락 가드 메시지도 "글로벌 지침의 규칙에 따라"라고만 요구한다. 언어를 바꾸면 설정 파일의 음성 항목(`voice_sapi`/`voice_say`, `language_code`, `voice_elevenlabs`, `voice_azure`)도 그 언어에 맞게 함께 바꾼다.
+요약 언어의 정본은 설정 파일의 `language_code`다. 설정 통지 훅이 매 턴 `언어 영어(en-US)`처럼 알리고, 글로벌 지침 블록은 "그 줄이 알리는 언어로" 쓰라고만 정한다. `--language`는 통지 줄이 없을 때의 기본 언어다(`scripts/render_instruction_block.py`, 기본 한국어). 같은 값을 Azure·Gemini provider가 음성 언어로 쓴다. `/tts language <언어>`는 ko·en·영어 같은 이름이나 `ja-JP` 같은 코드를 받아 `language_code`를 바꾸고, Azure 음성(이름 앞 로캘)이나 say 음성(`say -v '?'`의 로캘)이 새 언어와 다르면 바꿀 항목을 알린다. 음성 항목은 자동으로 바꾸지 않는다. 훅 스크립트는 질문 선택지 안내의 문장 틀만 한국어로 조립하고, 요약 누락 가드 메시지도 "글로벌 지침의 규칙에 따라"라고만 요구한다.
 
 ## 외부 런타임 의존성
 
@@ -103,5 +103,5 @@ Antigravity(`agy` 1.4.12+)의 이벤트 계약은 다음과 같다.
 
 ## 슬래시 명령 (Claude Code)
 
-- **`/tts` 슬래시 명령 (Claude Code 스킬, macOS·Windows 모두 SKILL.md 4단계에서 기본 설치)**: 설정 파일을 열지 않고 대화 중에 사용 여부·속도·상세 정도·선택지·중간 보고 여부를 바꾼다(`/tts off`, `/tts speed 8`, `/tts verbosity 2`, `/tts interim off`, 인자 없으면 현재 설정 표시). SKILL.md의 `!` 접두 줄이 설정기를 모델 호출 없이 실행하므로 결정론적으로 값이 바뀌고, 훅이 매 턴 설정 파일을 새로 읽으므로 Stop hook이 읽는 값은 같은 턴의 재생부터, `verbosity`는 다음 턴의 설정 통지부터 적용된다. `disable-model-invocation: true`라 사용자가 직접 칠 때만 동작한다. 설정은 에이전트 홈마다 하나다. 세션 하나만 끄려면 `TTS_SUMMARY=off`로 띄운다(SKILL.md "선택 훅"). 설정기는 플랫폼별로 둘(macOS `tts-config-set.sh`, Windows `tts-config-set.ps1`)이고 SKILL.md도 각각 `SKILL.md`·`SKILL.windows.md`로 나뉜다. macOS Codex는 `/skills` 메뉴와 `$codex-tts`를 통해 모델의 셸 도구가 같은 설정기를 호출한다(`references/codex-commands.md`).
+- **`/tts` 슬래시 명령 (Claude Code 스킬, macOS·Windows 모두 SKILL.md 4단계에서 기본 설치)**: 설정 파일을 열지 않고 대화 중에 사용 여부·속도·상세 정도·선택지·중간 보고 여부·요약 언어를 바꾼다(`/tts off`, `/tts speed 8`, `/tts verbosity 2`, `/tts interim off`, `/tts language en`, 인자 없으면 현재 설정 표시). SKILL.md의 `!` 접두 줄이 설정기를 모델 호출 없이 실행하므로 결정론적으로 값이 바뀌고, 훅이 매 턴 설정 파일을 새로 읽으므로 Stop hook이 읽는 값은 같은 턴의 재생부터, `verbosity`·`language`는 다음 턴의 설정 통지부터 적용된다. `disable-model-invocation: true`라 사용자가 직접 칠 때만 동작한다. 설정은 에이전트 홈마다 하나다. 세션 하나만 끄려면 `TTS_SUMMARY=off`로 띄운다(SKILL.md "선택 훅"). 설정기는 플랫폼별로 둘(macOS `tts-config-set.sh`, Windows `tts-config-set.ps1`)이고 SKILL.md도 각각 `SKILL.md`·`SKILL.windows.md`로 나뉜다. macOS Codex는 `/skills` 메뉴와 `$codex-tts`를 통해 모델의 셸 도구가 같은 설정기를 호출한다(`references/codex-commands.md`).
 - **`/tts-replay` 슬래시 명령 (Claude Code 스킬, `/tts`와 함께 기본 설치)**: 직전 턴의 요약 음성 파일을 한 번 더 튼다. 새로 합성하지 않고 `TTS-Summary/wav`에 보관된 파일을 그대로 재생하므로(macOS는 세션 식별자를 알면 그 세션이 마지막으로 만든 음성, 그 밖에는 가장 최근 파일) API provider여도 비용이 없고, 설정의 `enabled`가 off여도 재생한다. `!` 줄의 재생기(macOS `tts-replay.sh`, Windows `tts-replay.ps1`)가 재생을 분리 프로세스로 넘겨 곧바로 돌아온다. 이 턴도 Stop hook을 지나므로 재생기가 `tts-summary.txt`를 공백만 담아 미리 써 두고, SKILL.md는 모델에게 이 턴에 요약을 쓰지 말라고 지시한다. Stop hook은 공백뿐인 요약 파일을 "이 턴은 재생 없음"으로 보고 보관 없이 조용히 지운다(두 플랫폼 공통 계약). 그래야 "다시 재생했습니다"라는 새 요약이 재생 중인 음성 위에 겹치지 않고, 보관함의 "직전" 자리도 그대로 남아 연속 `/tts-replay`가 같은 요약을 튼다. 세션 음소거(`TTS_SUMMARY=off`) 세션에서는 재생만 하고 요약 파일에 손대지 않는다. 보관함이 비었을 때도(음소거 세션 제외) 공백 파일을 먼저 써 두고 안내 한 줄과 exit 0으로 끝난다.
