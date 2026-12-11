@@ -170,6 +170,18 @@ class TtsConfigContextTests(unittest.TestCase):
             with self.subTest(config=config):
                 self.assertIn(expected, self.run_hook(".claude", config))
 
+    def test_auto_language_follows_user_prompt(self) -> None:
+        config = "language_code=auto\n"
+        cases = {
+            json.dumps({"session_id": "a", "prompt": "오늘 날씨 알려 줘"}): "언어 한국어(ko-KR), 이번 사용자 메시지 기준, ",
+            json.dumps({"session_id": "a", "prompt": "What is the weather?"}): "언어 영어(en-US), 이번 사용자 메시지 기준, ",
+            json.dumps({"session_id": "a", "prompt": "ok"}): "답변 언어를 따르지 않는다",
+            "": "답변 언어를 따르지 않는다",
+        }
+        for payload, expected in cases.items():
+            with self.subTest(payload=payload):
+                self.assertIn(expected, self.run_hook(".claude", config, payload=payload))
+
     def test_disabled_or_muted_does_not_name_session_file(self) -> None:
         payload = '{"session_id": "abc"}'
         self.assertEqual(self.run_hook(".claude", "enabled=off\n", payload=payload),

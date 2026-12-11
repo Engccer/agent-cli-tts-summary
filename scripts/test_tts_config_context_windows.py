@@ -103,6 +103,17 @@ class WindowsContextTests(unittest.TestCase):
         self.assertIn("언어 영어(en-US), ", self.message("language_code=en-US\n"))
         self.assertIn("언어 pt-BR, ", self.message("language_code=pt-BR\n"))
 
+    def test_auto_language_follows_user_prompt(self):
+        config = "language_code=auto\n"
+        def msg(payload):
+            data = json.loads(self.run_hook(config=config, payload=payload))
+            return data["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("언어 한국어(ko-KR), 이번 사용자 메시지 기준, ",
+                      msg(json.dumps({"session_id": "a", "prompt": "오늘 날씨 알려 줘"}, ensure_ascii=False)))
+        self.assertIn("언어 영어(en-US), 이번 사용자 메시지 기준, ",
+                      msg(json.dumps({"session_id": "a", "prompt": "What is the weather?"})))
+        self.assertIn("답변 언어를 따르지 않는다", msg(json.dumps({"session_id": "a", "prompt": "ok"})))
+
     def test_claude_preserves_plain_text(self):
         for config in ("enabled=on\nverbosity=1\n", "enabled=off\n"):
             self.assertTrue(self.run_hook(".claude", config).startswith("[tts-config]"))

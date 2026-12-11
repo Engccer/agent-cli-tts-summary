@@ -1,5 +1,14 @@
 # 변경 기록
 
+## 1.31.0 (2026-12-12)
+
+- `/tts language auto`로 요약 언어를 매 턴 사용자 메시지의 언어에 맞춘다. 설정 통지 훅이 사용자 프롬프트의 문자(한글·가나·한자·라틴)를 세어 판정하고 `언어 영어(en-US), 이번 사용자 메시지 기준`처럼 알린다. 모델이 사용자와 다른 언어로 답할 때가 있어 답변 언어는 보지 않는다.
+- 슬래시 명령, 판정할 수 없는 짧은 메시지("ok"), payload에 프롬프트가 없는 CLI(agy·pi)는 "이번 사용자 메시지의 언어로, 답변 언어를 따르지 않는다"는 지시로 대신한다. 라틴 문자 언어는 모두 en-US로 본다.
+- Azure·Gemini 음성은 같은 규칙으로 요약 글의 언어를 판정해 쓴다. 언어마다 음성이 바뀌지는 않으므로, 한 언어 Azure 음성이면 다국어 음성을 권하는 안내를 낸다.
+- 판정 규칙은 macOS `tts_language.py`와 Windows `Get-TtsDetectedLanguage` 두 곳에 있고, 같은 사례로 함께 시험한다.
+- 한글·가나·한자가 섞였는데 라틴 문자가 더 많은 메시지("PowerShell 확인", 영어 오류를 붙여 넣은 질문)는 영어로 단정하지 않고 판정 불가로 둔다. 조사가 붙은 파일 이름(`README.md를`)도 빼고 센다.
+- 설치본 갱신: `install_macos_commands.py --agent <claude|codex|agy> --update-stop-hook`, pi는 `install_pi_tts.py`. 설치기는 API provider 스크립트를 덮어쓰지 않으므로, 설치된 `play-tts-azure-api.sh`·`play-tts-gemini-api.sh`(Windows는 같은 이름 `.ps1`)는 언어 줄을 원본처럼 고친다. 고치지 않아도 converter가 auto를 받아 Azure는 음성 이름의 로캘로, Gemini는 언어 미지정으로 읽는다.
+
 ## 1.30.0 (2026-12-12)
 
 - `/tts language <언어>`(Codex `$codex-tts`, pi `/tts`, Windows `/tts`)로 요약 언어를 바꾼다. ko·en·영어·English 같은 이름이나 `ja-JP` 같은 언어 코드를 받아 설정 파일의 `language_code`를 고친다. 전에는 요약 언어가 글로벌 지침 문장에 들어 있어 지침을 다시 만들고 음성 항목을 손으로 맞춰야 했다.

@@ -13,7 +13,7 @@ from install_macos_commands import ROOT, check_path
 
 FILES = (
     "stop-tts.sh", "tts-config.sh", "tts-config-context.sh", "tts-config-set.sh",
-    "tts_playback.py", "tts-replay.sh", "tts-pause.sh",
+    "tts_playback.py", "tts_language.py", "tts-replay.sh", "tts-pause.sh",
 )
 
 

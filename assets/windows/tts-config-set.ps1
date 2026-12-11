@@ -36,7 +36,7 @@ try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 $tokens = @()
 foreach ($a in $Args_) { foreach ($t in ("$a" -split '\s+')) { if ($t) { $tokens += $t } } }
 
-$Usage = "사용법: /tts [on|off] | /tts speed <1~10> | /tts verbosity <1~3> | /tts interim <on|off> | /tts language <언어>(ko·en·ja·zh·es·fr·de, 한국어·영어 같은 이름, ja-JP 같은 언어 코드). 인자 없이 실행하면 현재 설정을 보여준다."
+$Usage = "사용법: /tts [on|off] | /tts speed <1~10> | /tts verbosity <1~3> | /tts interim <on|off> | /tts language <언어>(auto, ko·en·ja·zh·es·fr·de, 한국어·영어 같은 이름, ja-JP 같은 언어 코드). 인자 없이 실행하면 현재 설정을 보여준다."
 
 function Fail {
     param([string]$Message)
@@ -80,7 +80,7 @@ function ConvertTo-TtsLanguageCode {
     param([string]$Value)
     $v = $Value.ToLowerInvariant()
     $aliases = @{
-        "ko-KR" = @("ko", "kor", "korean", "한국어"); "en-US" = @("en", "eng", "english", "영어")
+        "auto" = @("auto", "자동"); "ko-KR" = @("ko", "kor", "korean", "한국어"); "en-US" = @("en", "eng", "english", "영어")
         "ja-JP" = @("ja", "jpn", "japanese", "일본어"); "zh-CN" = @("zh", "chinese", "중국어")
         "es-ES" = @("es", "spanish", "스페인어"); "fr-FR" = @("fr", "french", "프랑스어")
         "de-DE" = @("de", "german", "독일어")
@@ -99,6 +99,11 @@ function Write-TtsVoiceLanguageWarning {
     $voice = "$($config.voice_azure)".Trim()
     if (-not $voice) { $voice = "ko-KR-SunHiNeural" }
     if ($voice -match "Multilingual") { return }
+    if ($Code -eq "auto") {
+        # 자동에서는 언어마다 음성이 바뀌지 않으므로 다국어 음성이어야 모든 언어를 자연스럽게 읽는다.
+        Write-Output "지금 음성($voice)은 한 언어 음성이라 다른 언어 요약은 어색하게 읽습니다. 여러 언어를 쓰면 설정 파일 $($ConfigFile)의 voice_azure를 다국어 음성(이름에 Multilingual이 든 음성)으로 바꾸세요."
+        return
+    }
     if ($voice.Split("-")[0].ToLowerInvariant() -eq $Code.Split("-")[0].ToLowerInvariant()) { return }
     Write-Output "음성 $($voice)의 언어가 요약 언어와 다릅니다. 설정 파일 $($ConfigFile)의 voice_azure를 $Code 음성으로 바꾸세요(목록: azure_tts.py --list-voices --language-code $Code)."
 }
@@ -148,7 +153,7 @@ switch ($tokens[0].ToLowerInvariant()) {
     "language" {
         if ($tokens.Count -ne 2) { Fail $Usage }
         $code = ConvertTo-TtsLanguageCode $tokens[1]
-        if (-not $code) { Fail "알 수 없는 언어입니다: $($tokens[1]). ko·en 같은 짧은 코드, 한국어·영어 같은 이름, ja-JP 같은 언어 코드로 주세요." }
+        if (-not $code) { Fail "알 수 없는 언어입니다: $($tokens[1]). auto, ko·en 같은 짧은 코드, 한국어·영어 같은 이름, ja-JP 같은 언어 코드로 주세요." }
         Set-TtsKey "language_code" $code
         Show-TtsConfig
         Write-TtsVoiceLanguageWarning $code

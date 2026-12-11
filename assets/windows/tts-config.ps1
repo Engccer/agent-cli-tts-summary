@@ -157,11 +157,42 @@ function Get-AtempoFilter {
     return $chain + "atempo=" + $Tempo.ToString("0.0000", $culture)
 }
 
-# 요약 언어(language_code)를 통지·표시용 "이름(코드)"로 바꾼다. 이름을 모르는 코드는 코드만 낸다.
-function Get-TtsLanguageLabel {
+# language_code=auto면 참. 사용자 메시지(설정 통지 훅)나 요약 글(음성 provider)의 문자로 언어를 정한다.
+function Test-TtsLanguageAuto {
     param($Config)
-    $code = "$($Config.language_code)".Trim()
+    return ("$($Config.language_code)".Trim().ToLowerInvariant() -eq "auto")
+}
+
+# 글의 문자 구성으로 언어 코드를 판정한다. macOS tts_language.py와 같은 규칙이다.
+# 한글 → ko-KR, 가나 → ja-JP, 한자만 → zh-CN, 라틴 문자 → en-US. 슬래시 명령은 판정하지 않고,
+# 코드 블록·인라인 코드·URL·경로·식별자·파일 이름은 빼고 센다. 판정할 수 없으면 빈 문자열.
+function Get-TtsDetectedLanguage {
+    param([string]$Text)
+    if (-not $Text -or $Text.TrimStart().StartsWith("/")) { return "" }
+    $t = [regex]::Replace($Text, '(?s)```.*?(```|$)', ' ')
+    foreach ($pattern in @('`[^`\n]*`', '\bhttps?://\S+', '\S*[/\\_]\S*', '\S+\.[A-Za-z0-9]{1,5}(?![A-Za-z0-9])')) {
+        $t = [regex]::Replace($t, $pattern, ' ')
+    }
+    $hangul = [regex]::Matches($t, '[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]').Count
+    $kana = [regex]::Matches($t, '[\u3040-\u30FF]').Count
+    $han = [regex]::Matches($t, '[\u4E00-\u9FFF]').Count
+    $latin = [regex]::Matches($t, '[A-Za-z\u00C0-\u024F]').Count
+    $weight = 3
+    if ($kana -and (($kana + $han) * $weight -ge $latin) -and ($kana + $han -ge $hangul)) { return "ja-JP" }
+    if ($hangul -and ($hangul * $weight -ge $latin)) { return "ko-KR" }
+    if ($han -and ($han * $weight -ge $latin)) { return "zh-CN" }
+    # 한글·가나·한자가 있는데 라틴 문자에 밀렸으면 영어로 단정하지 않는다.
+    if (($latin -ge 4) -and -not ($hangul -or $kana -or $han)) { return "en-US" }
+    return ""
+}
+
+# 요약 언어(language_code)를 통지·표시용 "이름(코드)"로 바꾼다. 이름을 모르는 코드는 코드만 낸다.
+# -Code를 주면 설정값 대신 그 코드를 쓴다(auto에서 판정한 코드).
+function Get-TtsLanguageLabel {
+    param($Config, [string]$Code)
+    $code = if ($Code) { $Code } else { "$($Config.language_code)".Trim() }
     if (-not $code) { $code = "ko-KR" }
+    if ($code.ToLowerInvariant() -eq "auto") { return "자동(사용자 메시지 언어)" }
     $names = @{ ko = "한국어"; en = "영어"; ja = "일본어"; zh = "중국어"; es = "스페인어"; fr = "프랑스어"; de = "독일어" }
     $name = $names[$code.Split("-")[0].ToLowerInvariant()]
     if ($name) { return "$name($code)" }

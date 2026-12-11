@@ -36,7 +36,7 @@ log() { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$LOG_FILE"; }
 mkdir -p "$WAV_DIR" "$TEMP_DIR" "$LOG_DIR"
 
 VOICE="${TTS_VOICE_AZURE:-ko-KR-SunHiNeural}"
-LANGUAGE="${TTS_LANGUAGE_CODE:-ko-KR}"
+LANGUAGE="$(tts_speech_language "$TEXT")"   # auto면 요약 글에서 판정
 
 if [ -z "$AZURE_SPEECH_KEY" ] || [ -z "$AZURE_SPEECH_REGION" ]; then
   if command -v zsh >/dev/null 2>&1; then

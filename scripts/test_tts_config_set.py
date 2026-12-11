@@ -123,6 +123,30 @@ class TtsConfigSetTests(unittest.TestCase):
                 self.assertEqual(self.value("language_code"), code)
                 self.assertIn(f"({code})" if code != "pt-BR" else "언어 pt-BR", completed.stdout)
 
+    def test_language_auto(self) -> None:
+        for arg in ("auto", "자동", "AUTO"):
+            with self.subTest(arg=arg):
+                completed = self.run_setter("language", arg)
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                self.assertEqual(self.value("language_code"), "auto")
+                self.assertIn("언어 자동(사용자 메시지 언어)", completed.stdout)
+        text = self.config.read_text(encoding="utf-8").replace("provider=say", "provider=azure-api")
+        self.config.write_text(text.replace("voice_azure=", "voice_azure=ko-KR-SoonBokNeural"), encoding="utf-8")
+        self.assertIn("다국어 음성", self.run_setter("language", "auto").stdout)
+        self.config.write_text(text.replace("voice_azure=", "voice_azure=en-US-AvaMultilingualNeural"),
+                               encoding="utf-8")
+        self.assertNotIn("다국어 음성", self.run_setter("language", "auto").stdout)
+
+    def test_speech_language_resolves_auto_from_text(self) -> None:
+        lib = ROOT / "assets" / "macos" / "tts-config.sh"
+        script = ('. "$1"; TTS_LANGUAGE_CODE="$2"; tts_speech_language "$3"')
+        for code, text, expected in (("auto", "Hello there friend", "en-US"), ("auto", "안녕하세요", "ko-KR"),
+                                     ("auto", "1", "ko-KR"), ("en-US", "안녕하세요", "en-US")):
+            with self.subTest(code=code, text=text):
+                out = subprocess.run(["bash", "-c", script, "x", str(lib), code, text],
+                                     capture_output=True, text=True).stdout
+                self.assertEqual(out, expected)
+
     def test_language_rejects_unknown_value(self) -> None:
         for args in (("language", "xx"), ("language",), ("language", "en", "extra")):
             with self.subTest(args=args):

@@ -44,6 +44,11 @@ if ($LanguageCode -eq "ko-KR") {
     $ConfiguredLanguage = "$($TtsConfig.language_code)".Trim()
     if ($ConfiguredLanguage) { $LanguageCode = $ConfiguredLanguage }
 }
+# auto면 읽을 요약 글에서 판정하고, 판정할 수 없으면 ko-KR.
+if ($LanguageCode -eq "auto") {
+    $LanguageCode = Get-TtsDetectedLanguage $Text
+    if (-not $LanguageCode) { $LanguageCode = "ko-KR" }
+}
 
 New-Item -ItemType Directory -Path $AudioDir, $TempDir, $LogDir -Force | Out-Null
 

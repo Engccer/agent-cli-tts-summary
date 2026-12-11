@@ -175,11 +175,42 @@ tts_interim_enabled() {
   esac
 }
 
+TTS_CONFIG_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# language_code=auto면 0. 사용자 메시지(설정 통지 훅)나 요약 글(음성 provider)의 문자로 언어를 정한다.
+tts_language_auto() {
+  case "$(printf '%s' "$TTS_LANGUAGE_CODE" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+    auto) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# 글(stdin)의 언어 코드를 판정한다(tts_language.py). 판정할 수 없으면 빈 문자열.
+tts_detect_language() {
+  python3 "$TTS_CONFIG_LIB_DIR/tts_language.py" "$@" 2>/dev/null
+}
+
+# 음성 provider에 넘길 언어 코드. auto면 읽을 글($1)에서 판정하고, 판정할 수 없으면 ko-KR.
+tts_speech_language() {
+  local code
+  if tts_language_auto; then
+    code="$(printf '%s' "${1:-}" | tts_detect_language)"
+    printf '%s' "${code:-ko-KR}"
+  else
+    printf '%s' "${TTS_LANGUAGE_CODE:-ko-KR}"
+  fi
+}
+
 # 요약 언어(language_code)를 통지·표시용 "이름(코드)"로 바꾼다. 이름을 모르는 코드는 코드만 낸다.
+# 인자로 코드를 주면 설정값 대신 그 코드를 쓴다(auto에서 판정한 코드).
 tts_language_label() {
   local code name
-  code="$(printf '%s' "$TTS_LANGUAGE_CODE" | tr -d '[:space:]')"
+  code="$(printf '%s' "${1:-$TTS_LANGUAGE_CODE}" | tr -d '[:space:]')"
   [ -n "$code" ] || code="ko-KR"
+  if [ "$(printf '%s' "$code" | tr '[:upper:]' '[:lower:]')" = "auto" ]; then
+    printf '자동(사용자 메시지 언어)'
+    return 0
+  fi
   case "$(printf '%s' "${code%%-*}" | tr '[:upper:]' '[:lower:]')" in
     ko) name="한국어" ;;
     en) name="영어" ;;

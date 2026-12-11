@@ -204,7 +204,7 @@ macOS에서도 Windows와 같은 정리 규칙을 적용한다.
 
 ## Codex 현재 턴 발췌
 
-`python3 scripts/install_macos_commands.py --agent codex --update-stop-hook`으로 Stop hook, 질문·중간보고, 미리 합성(`tts-presynth.sh`), `tts-codex-final.py`, `tts_transcripts.py`, 재생 worker를 함께 갱신한다. 설정과 hooks.json 등록은 보존하고 바뀌는 파일은 백업한다. API provider 스크립트와 해당 converter는 기존 설치본을 유지하며 `voice_azure=ko-KR-YuJinNeural` 같은 사용자 음성을 바꾸지 않는다. Codex는 훅 내용 변경 후 신뢰 확인이 필요할 수 있다.
+`python3 scripts/install_macos_commands.py --agent codex --update-stop-hook`으로 Stop hook, 질문·중간보고, 미리 합성(`tts-presynth.sh`), `tts-codex-final.py`, `tts_transcripts.py`, 재생 worker를 함께 갱신한다. 설정과 hooks.json 등록은 보존하고 바뀌는 파일은 백업한다. API provider 스크립트와 해당 converter는 기존 설치본을 유지하며 `voice_azure=ko-KR-YuJinNeural` 같은 사용자 음성을 바꾸지 않는다. `language_code=auto`를 쓰려면 설치된 `play-tts-azure-api.sh`·`play-tts-gemini-api.sh`의 언어 줄을 원본처럼 `tts_speech_language "$TEXT"`로 바꾼다. 바꾸지 않으면 converter가 auto를 받아 Azure는 음성 이름의 로캘로, Gemini는 언어 미지정으로 읽는다. Codex는 훅 내용 변경 후 신뢰 확인이 필요할 수 있다.
 
 요약 파일이 없을 때 `permission_mode=plan`인 최초 `Stop`만 발췌 후보가 된다. payload의 세션·턴·대화 경로와 실제 JSONL의 마지막 턴 `phase=final_answer` 본문을 대조하고 `last_assistant_message`와 정확히 일치할 때만 읽는다. Stop 시점에는 `task_complete`가 아직 없을 수 있으므로 그 이벤트를 필수로 요구하지 않는다. `$codex-tts-read` 등 제어 명령 턴은 제외한다.
 

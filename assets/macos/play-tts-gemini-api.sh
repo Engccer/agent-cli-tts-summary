@@ -34,7 +34,7 @@ log() { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$LOG_FILE"; }
 mkdir -p "$WAV_DIR" "$TEMP_DIR" "$LOG_DIR"
 
 VOICE="${TTS_VOICE_GEMINI:-Puck}"
-LANGUAGE_CODE="${TTS_LANGUAGE_CODE:-ko-KR}"
+LANGUAGE_CODE="$(tts_speech_language "$TEXT")"   # auto면 요약 글에서 판정
 
 if [ -z "${TEXT//[[:space:]]/}" ]; then log "ERROR: empty text"; exit 1; fi
 if [ -z "$GEMINI_API_KEY" ]; then log "ERROR: GEMINI_API_KEY is not set"; exit 1; fi

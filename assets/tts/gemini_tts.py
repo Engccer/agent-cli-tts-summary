@@ -534,6 +534,9 @@ def main():
     parser.add_argument('--list-tags', action='store_true', help='오디오 태그 레퍼런스 출력')
 
     args = parser.parse_args()
+    # language_code=auto는 재생 스크립트가 글에서 판정해 넘긴다. 옛 재생 스크립트가 auto를 그대로 넘기면 언어를 지정하지 않는다.
+    if args.language_code and args.language_code.strip().lower() == "auto":
+        args.language_code = None
 
     if args.list_voices:
         list_voices()

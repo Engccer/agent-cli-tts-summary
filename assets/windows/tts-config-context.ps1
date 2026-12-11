@@ -49,11 +49,19 @@ try {
         "3"     { $detail = "3단계(7문장 이상, 근거·트레이드오프·후속 과제 포함)" }
         default { $detail = "2단계(3~6문장, 과정과 결정 포함)" }
     }
-    $detail = "언어 $(Get-TtsLanguageLabel $config), 상세 정도 $detail"
     # 세션 식별자를 받으면 세션 전용 요약 파일 경로를 알려 준다. 같은 CLI를 여러 터미널에서
     # 동시에 돌려도 요약이 서로 덮어써지지 않는다. Stop hook이 같은 규칙으로 그 파일을 읽는다.
     $hookInput = ""
     try { if ([Console]::IsInputRedirected) { $hookInput = [Console]::In.ReadToEnd() } } catch {}
+    $language = Get-TtsLanguageLabel $config
+    if (Test-TtsLanguageAuto $config) {
+        # 사용자 메시지의 문자로 판정한다. 모델 답변의 언어는 보지 않는다(사용자와 다른 언어로 답할 때가 있다).
+        $prompt = ""
+        try { $prompt = "$((ConvertFrom-Json $hookInput).prompt)" } catch {}
+        $detected = Get-TtsDetectedLanguage $prompt
+        $language = if ($detected) { "$(Get-TtsLanguageLabel $config $detected), 이번 사용자 메시지 기준" } else { "자동(이번 사용자 메시지의 언어로 쓴다. 답변 언어를 따르지 않는다)" }
+    }
+    $detail = "언어 $language, 상세 정도 $detail"
     $sessionFile = Get-TtsSessionSummaryFile $AgentDir (Get-TtsSessionId $hookInput $AgentDirName)
     if ($sessionFile) {
         # 에이전트의 파일 쓰기 도구가 폴더 부재로 실패하지 않게 미리 만들어 둔다.

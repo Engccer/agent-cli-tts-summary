@@ -14,7 +14,7 @@ LAYOUTS = {
 }
 COMMON_FILES = (
     "tts-config.sh", "tts-read.sh", "tts-read.py", "tts-pause.sh",
-    "tts_playback.py", "tts_transcripts.py", "tts-replay.sh", "tts-config-set.sh",
+    "tts_playback.py", "tts_transcripts.py", "tts-replay.sh", "tts-config-set.sh", "tts_language.py",
 )
 
 

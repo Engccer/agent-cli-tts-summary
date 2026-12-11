@@ -233,6 +233,10 @@ def main():
         _fail("입력 파일이 비어 있습니다.")
 
     rate = args.rate if args.rate else tempo_to_rate(args.tempo)
+    # language_code=auto는 재생 스크립트가 글에서 판정해 넘긴다. 옛 재생 스크립트가 auto를 그대로 넘기면
+    # 음성 이름 앞의 로캘(ko-KR-SunHiNeural → ko-KR)을 쓴다.
+    if args.language_code.strip().lower() == "auto":
+        args.language_code = "-".join(args.voice.split("-")[:2]) or DEFAULT_LANGUAGE
     ssml = build_ssml(text, args.voice, args.language_code, rate, args.pitch, args.style)
 
     audio = _request(

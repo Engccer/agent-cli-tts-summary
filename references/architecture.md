@@ -91,7 +91,7 @@ Antigravity(`agy` 1.4.12+)의 이벤트 계약은 다음과 같다.
 
 ## 요약 언어
 
-요약 언어의 정본은 설정 파일의 `language_code`다. 설정 통지 훅이 매 턴 `언어 영어(en-US)`처럼 알리고, 글로벌 지침 블록은 "그 줄이 알리는 언어로" 쓰라고만 정한다. `--language`는 통지 줄이 없을 때의 기본 언어다(`scripts/render_instruction_block.py`, 기본 한국어). 같은 값을 Azure·Gemini provider가 음성 언어로 쓴다. `/tts language <언어>`는 ko·en·영어 같은 이름이나 `ja-JP` 같은 코드를 받아 `language_code`를 바꾸고, Azure 음성(이름 앞 로캘)이나 say 음성(`say -v '?'`의 로캘)이 새 언어와 다르면 바꿀 항목을 알린다. 음성 항목은 자동으로 바꾸지 않는다. 훅 스크립트는 질문 선택지 안내의 문장 틀만 한국어로 조립하고, 요약 누락 가드 메시지도 "글로벌 지침의 규칙에 따라"라고만 요구한다.
+요약 언어의 정본은 설정 파일의 `language_code`다. 설정 통지 훅이 매 턴 `언어 영어(en-US)`처럼 알리고, 글로벌 지침 블록은 "그 줄이 알리는 언어로" 쓰라고만 정한다. `--language`는 통지 줄이 없을 때의 기본 언어다(`scripts/render_instruction_block.py`, 기본 한국어). 같은 값을 Azure·Gemini provider가 음성 언어로 쓴다. `/tts language <언어>`는 ko·en·영어 같은 이름이나 `ja-JP` 같은 코드를 받아 `language_code`를 바꾸고, Azure 음성(이름 앞 로캘)이나 say 음성(`say -v '?'`의 로캘)이 새 언어와 다르면 바꿀 항목을 알린다. 음성 항목은 자동으로 바꾸지 않는다. `language_code=auto`면 설정 통지 훅이 payload의 `prompt`(사용자 메시지)를 `tts_language.py`(Windows는 `Get-TtsDetectedLanguage`)로 판정해 `언어 영어(en-US), 이번 사용자 메시지 기준`처럼 구체 언어를 알린다. 모델 답변의 언어는 보지 않는다(사용자와 다른 언어로 답할 때가 있다). 판정 규칙은 문자 종류뿐이다: 한글 → ko-KR, 가나 → ja-JP, 한자만 → zh-CN, 라틴 문자 → en-US. 코드 블록·URL·경로·식별자는 빼고 세고, 슬래시 명령이나 판정할 수 없는 짧은 메시지, payload에 `prompt`가 없는 CLI(agy·pi)는 "이번 사용자 메시지의 언어로, 답변 언어를 따르지 않는다"는 지시로 대신한다. 음성 provider는 같은 규칙으로 요약 글의 언어를 판정해 Azure·Gemini에 넘기고, 판정할 수 없으면 ko-KR이다. 언어마다 음성을 바꾸지 않으므로 여러 언어를 쓰면 Azure 다국어 음성(이름에 `Multilingual`)이 알맞고, `/tts language auto`가 그렇지 않은 음성을 알린다. 훅 스크립트는 질문 선택지 안내의 문장 틀만 한국어로 조립하고, 요약 누락 가드 메시지도 "글로벌 지침의 규칙에 따라"라고만 요구한다.
 
 ## 외부 런타임 의존성
 

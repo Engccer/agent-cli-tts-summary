@@ -10,7 +10,7 @@
 #   tts-config-set.sh speed <1~10>    말하기 속도(소수점 허용)
 #   tts-config-set.sh verbosity <1~3> 요약 상세 정도
 #   tts-config-set.sh interim on | off 질문 선택지 안내·중간 phase 보고 여부
-#   tts-config-set.sh language <언어>  요약 언어(ko, en, 영어, ja-JP 같은 이름이나 언어 코드)
+#   tts-config-set.sh language <언어>  요약 언어(auto, ko, en, 영어, ja-JP 같은 이름이나 언어 코드)
 #
 # 주석과 나머지 줄은 그대로 두고 해당 "키=값" 줄만 바꾼다. 키가 없으면 끝에 덧붙인다.
 # 첫 줄의 UTF-8 BOM은 벗겨 저장하고(파서는 있든 없든 읽는다), CRLF 줄은 CRLF로 유지한다.
@@ -35,7 +35,7 @@ set -f; set -- $*; set +f
 usage() {
   cat <<'EOF'
 사용법: tts [on|off] | tts speed <1~10> | tts verbosity <1~3> | tts interim <on|off> | tts language <언어>
-언어는 ko·en·ja·zh·es·fr·de, 한국어·영어 같은 이름, 또는 ja-JP 같은 언어 코드로 준다.
+언어는 auto(사용자 메시지 언어에 맞춤), ko·en·ja·zh·es·fr·de, 한국어·영어 같은 이름, 또는 ja-JP 같은 언어 코드로 준다.
 인자 없이 실행하면 현재 설정을 보여준다.
 EOF
 }
@@ -81,6 +81,7 @@ normalize_language() {
   local v
   v="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
   case "$v" in
+    auto|자동)            printf 'auto' ;;
     ko|kor|korean|한국어) printf 'ko-KR' ;;
     en|eng|english|영어)  printf 'en-US' ;;
     ja|jpn|japanese|일본어) printf 'ja-JP' ;;
@@ -100,6 +101,14 @@ normalize_language() {
 # 지금 provider의 음성이 새 요약 언어와 다르면 바꿀 곳을 알린다. 언어를 확인할 수 있는 음성만 본다.
 warn_voice_language() {
   local code="$1" lang voice_lang
+  if [ "$code" = "auto" ]; then
+    # 자동에서는 언어마다 음성이 바뀌지 않으므로 Azure는 다국어 음성이어야 모든 언어를 자연스럽게 읽는다.
+    [ "$(tts_provider)" = "azure-api" ] || return 0
+    case "${TTS_VOICE_AZURE:-ko-KR-SunHiNeural}" in *Multilingual*) return 0 ;; esac
+    printf '지금 음성(%s)은 한 언어 음성이라 다른 언어 요약은 어색하게 읽습니다. 여러 언어를 쓰면 설정 파일 %s의 voice_azure를 다국어 음성(이름에 Multilingual이 든 음성)으로 바꾸세요.\n' \
+      "${TTS_VOICE_AZURE:-ko-KR-SunHiNeural}" "$CONFIG_FILE"
+    return 0
+  fi
   lang="$(printf '%s' "${code%%-*}" | tr '[:upper:]' '[:lower:]')"
   case "$(tts_provider)" in
     azure-api)
@@ -191,7 +200,7 @@ case "${1:-}" in
   language)
     [ $# -eq 2 ] || fail "$(usage)"
     code="$(normalize_language "$2")"
-    [ -n "$code" ] || fail "알 수 없는 언어입니다: $2. ko·en 같은 짧은 코드, 한국어·영어 같은 이름, ja-JP 같은 언어 코드로 주세요."
+    [ -n "$code" ] || fail "알 수 없는 언어입니다: $2. auto, ko·en 같은 짧은 코드, 한국어·영어 같은 이름, ja-JP 같은 언어 코드로 주세요."
     set_key language_code "$code"
     show
     warn_voice_language "$code"

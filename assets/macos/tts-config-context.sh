@@ -53,6 +53,15 @@ case "$(printf '%s' "$TTS_VERBOSITY" | tr -d '[:space:]')" in
   *) DETAIL="2단계(3~6문장, 과정과 결정 포함)" ;;
 esac
 LANGUAGE_LABEL="$(tts_language_label)"
+if tts_language_auto; then
+  # 사용자 메시지의 문자로 판정한다. 모델 답변의 언어는 보지 않는다(사용자와 다른 언어로 답할 때가 있다).
+  DETECTED="$(printf '%s' "$HOOK_INPUT" | tts_detect_language --prompt-json)"
+  if [ -n "$DETECTED" ]; then
+    LANGUAGE_LABEL="$(tts_language_label "$DETECTED"), 이번 사용자 메시지 기준"
+  else
+    LANGUAGE_LABEL="자동(이번 사용자 메시지의 언어로 쓴다. 답변 언어를 따르지 않는다)"
+  fi
+fi
 SESSION_ID="$(tts_session_id "$HOOK_INPUT")"
 if [ -n "$SESSION_ID" ]; then
   SESSION_FILE="$(tts_summary_file "$AGENT_DIR" "$SESSION_ID")"
